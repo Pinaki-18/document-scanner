@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import toast, { Toaster } from 'react-hot-toast';
 
-const GROQ_API_KEY = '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';
+const GROQ_API_KEY = 'api key';
 
 function App() {
   const [filename, setFilename] = useState('');
