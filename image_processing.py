@@ -1,3 +1,5 @@
+import google.generativeai as genai
+import easyocr
 import cv2
 import numpy as np
 
@@ -43,3 +45,59 @@ def deskew_image(image):
 def apply_threshold(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     return cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)
+
+def extract_text(image_path):
+    reader = easyocr.Reader(['en'])
+    results = reader.readtext(image_path)
+    text = " ".join([res[1] for res in results])
+    return text
+
+
+import re
+
+def extract_structured_data(text):
+    data = {}
+    
+    name_match = re.search(r'Name[:\s]+([A-Za-z\s]+)', text, re.IGNORECASE)
+    if name_match:
+        data['name'] = name_match.group(1).strip()
+
+    id_match = re.search(r'(ID|Roll|No)[:\s]+([A-Z0-9]+)', text, re.IGNORECASE)
+    if id_match:
+        data['id'] = id_match.group(2).strip()
+
+    date_match = re.search(r'(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})', text)
+    if date_match:
+        data['date'] = date_match.group(1).strip()
+
+    email_match = re.search(r'[\w.-]+@[\w.-]+\.\w+', text)
+    if email_match:
+        data['email'] = email_match.group(0).strip()
+
+    phone_match = re.search(r'(\+?\d[\d\s\-]{9,})', text)
+    if phone_match:
+        data['phone'] = phone_match.group(1).strip()
+
+    return data
+
+    import google.generativeai as genai
+
+from groq import Groq
+
+def refine_with_gemini(raw_text, api_key):
+    client = Groq(api_key=api_key)
+    chat_completion = client.chat.completions.create(
+        messages=[
+            {
+                "role": "user",
+                "content": f"""Extract and clean the following OCR text and return a JSON object with these fields:
+                name, id, date_of_birth, email, phone, country.
+                If a field is not found return null for that field.
+                Only return valid JSON, nothing else.
+                
+                OCR Text: {raw_text}"""
+            }
+        ],
+        model="llama-3.3-70b-versatile",
+    )
+    return chat_completion.choices[0].message.content

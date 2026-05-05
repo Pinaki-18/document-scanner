@@ -6,8 +6,7 @@ import os
 import json
 from datetime import datetime
 import cv2
-from image_processing import convert_grayscale, deskew_image, apply_threshold
-
+from image_processing import convert_grayscale, deskew_image, apply_threshold, extract_text, extract_structured_data, refine_with_gemini
 app = FastAPI()
 
 app.add_middleware(
@@ -67,3 +66,27 @@ async def threshold(filename: str):
     output_path = f"processed/thresh_{filename}"
     cv2.imwrite(output_path, result)
     return FileResponse(output_path)
+
+from image_processing import convert_grayscale, deskew_image, apply_threshold, extract_text
+
+@app.get("/extract-text/{filename}")
+async def extract_text_route(filename: str):
+    file_path = f"uploads/{filename}"
+    text = extract_text(file_path)
+    return {"filename": filename, "text": text}
+
+    from image_processing import convert_grayscale, deskew_image, apply_threshold, extract_text, extract_structured_data
+
+@app.get("/extract-structured/{filename}")
+async def extract_structured_route(filename: str):
+    file_path = f"uploads/{filename}"
+    text = extract_text(file_path)
+    structured = extract_structured_data(text)
+    return {"filename": filename, "raw_text": text, "structured_data": structured}
+
+@app.get("/refine-text/{filename}")
+async def refine_text_route(filename: str, api_key: str):
+    file_path = f"uploads/{filename}"
+    text = extract_text(file_path)
+    refined = refine_with_gemini(text, api_key)
+    return {"filename": filename, "refined_data": refined}
